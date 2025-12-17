@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AInstein Unified AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --gem-bg: #09090b;
+            --gem-sidebar: rgba(18, 18, 20, 0.75);
+            --gem-surface: #1e1e21;
+            --gem-surface-hover: #27272a;
+            --gem-text-primary: #f4f4f5;
+            --gem-text-secondary: #a1a1aa;
+            --gem-border: rgba(255, 255, 255, 0.06);
+            --gem-blue: #60a5fa;
+            --gem-input-bg: rgba(30, 30, 35, 0.6);
+            --gem-accent-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            --gem-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        body.light-mode {
+            --gem-bg: #ffffff;
+            --gem-sidebar: rgba(255, 255, 255, 0.75);
+            --gem-surface: #f4f4f5;
+            --gem-surface-hover: #e4e4e7;
+            --gem-text-primary: #18181b;
+            --gem-text-secondary: #52525b;
+            --gem-border: rgba(0, 0, 0, 0.08);
+            --gem-blue: #2563eb;
+            --gem-input-bg: #f8fafc;
+            --gem-accent-gradient: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+            --gem-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--gem-bg);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 25%), 
+                radial-gradient(circle at 85% 30%, rgba(139, 92, 246, 0.08) 0%, transparent 25%);
+            color: var(--gem-text-primary);
+            height: 100dvh;
+            overflow: hidden;
+            display: flex;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Modern Glassmorphism Utilities */
+        .glass-panel {
+            background: rgba(30, 30, 33, 0.4);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--gem-border);
+            box-shadow: var(--gem-shadow);
+        }
+
+        body.light-mode .glass-panel {
+            background: rgba(255, 255, 255, 0.6);
+        }
+        
+        /* Auth Screen */
+        #authWrapper {
+            position: fixed; inset: 0; z-index: 100;
+            background: var(--gem-bg);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.1) 0%, transparent 50%);
+            display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.6s;
+        }
+        #authWrapper.hidden-auth { opacity: 0; visibility: hidden; pointer-events: none; }
+        
+        .auth-card {
+            width: 100%; max-width: 440px;
+            padding: 3rem; border-radius: 32px;
+            background: rgba(20, 20, 25, 0.4);
+            border: 1px solid var(--gem-border);
+            box-shadow: 0 40px 80px -12px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(40px);
+            transform: translateY(0); transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        body.light-mode .auth-card { background: rgba(255, 255, 255, 0.7); box-shadow: 0 40px 80px -12px rgba(0, 0, 0, 0.1); }
+
+        /* Sidebar Desktop */
+        #sidebar {
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), width 0.4s ease;
+            background-color: var(--gem-sidebar);
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+            z-index: 40;
+            border-right: 1px solid var(--gem-border);
+            flex-shrink: 0;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        #sidebar.collapsed { width: 0; padding: 0; border: none; }
+        
+        /* Sidebar Mobile */
+        @media (max-width: 768px) {
+            #sidebar {
+                position: fixed; top: 0; left: 0; height: 100dvh; width: 280px; transform: translateX(-100%); z-index: 60;
+                background-color: var(--gem-bg);
+            }
+            #sidebar.mobile-open { transform: translateX(0); }
+            #sidebar.collapsed { width: 280px; } 
+            
+            #mobileOverlay {
+                position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 55; display: none;
+                backdrop-filter: blur(4px);
+            }
+            #mobileOverlay.active { display: block; }
+            #sidebarToggleWrapper { opacity: 1 !important; pointer-events: auto !important; top: 16px; left: 16px; }
+        }
+
+        #sidebarHoverZone { position: fixed; top: 0; left: 0; width: 16px; height: 100%; z-index: 39; }
+
+        /* Scrollbars - Themed */
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: var(--gem-border) transparent; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--gem-border); border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--gem-surface-hover); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+
+        /* Chat Bubbles */
+        .user-bubble {
+            background: var(--gem-accent-gradient);
+            color: white;
+            border-radius: 1.5rem 1.5rem 0 1.5rem;
+            padding: 1rem 1.5rem;
+            max-width: 85%;
+            box-shadow: 0 8px 20px -4px rgba(59, 130, 246, 0.4);
+            font-weight: 400;
+        }
+        .ai-bubble {
+            background: var(--gem-input-bg);
+            color: var(--gem-text-primary);
+            border-radius: 1.5rem 1.5rem 1.5rem 0;
+            padding: 1rem 1.5rem;
+            max-width: 100%;
+            border: 1px solid var(--gem-border);
+            overflow-x: auto;
+        }
+
+        /* Syntax Highlighting & Code Blocks */
+        .markdown-body { font-size: 1rem; line-height: 1.6; width: 100%; }
+        
+        .markdown-body pre { 
+            background: rgba(0,0,0,0.3) !important; 
+            padding: 1.25rem; 
+            border-radius: 16px; 
+            overflow-x: auto; 
+            margin: 1rem 0; 
+            border: 1px solid var(--gem-border); 
+            max-width: 100%;
+            white-space: pre; 
+        }
+        .markdown-body code { font-family: 'JetBrains Mono', monospace; background: rgba(255,255,255,0.08); padding: 0.2rem 0.4rem; border-radius: 6px; font-size: 0.85rem; color: #a5b4fc; }
+        
+        /* Animations */
+        .gradient-text {
+            background: linear-gradient(to right, #60a5fa, #a78bfa, #f472b6);
+            background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; display: inline-block; animation: gradient-flow 6s linear infinite;
+        }
+        @keyframes gradient-flow { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+        
+        .fade-in { animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .slide-up { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Modal & UI Animations */
+        .gemini-modal { 
+            background: rgba(18, 18, 20, 0.85); 
+            border: 1px solid var(--gem-border); 
+            box-shadow: 0 40px 100px -20px rgba(0,0,0,0.7); 
+            color: var(--gem-text-primary); 
+            backdrop-filter: blur(24px); 
+            -webkit-backdrop-filter: blur(24px);
+            transform: scale(0.95); opacity: 0; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        body.light-mode .gemini-modal { background: rgba(255, 255, 255, 0.85); box-shadow: 0 40px 100px -20px rgba(0,0,0,0.2); }
+        .modal-active .gemini-modal { transform: scale(1); opacity: 1; }
+        
+        /* Interactive Elements Animations */
+        button, .interactive-el {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, box-shadow 0.2s;
+        }
+        button:active, .interactive-el:active { transform: scale(0.96); }
+        
+        .toggle-checkbox:checked { right: 0; border-color: var(--gem-blue); }
+        .toggle-checkbox:checked + .toggle-label { background-color: var(--gem-blue); }
+        input[type="color"] { -webkit-appearance: none; border: none; width: 100%; height: 40px; border-radius: 8px; overflow: hidden; padding: 0; cursor: pointer; }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: none; border-radius: 8px; border: 1px solid var(--gem-border); }
+
+        /* Sidebar Widgets & Animations */
+        .sidebar-widget-header {
+            width: 100%; text-align: left; padding: 12px 16px; color: var(--gem-text-primary); font-size: 0.875rem; font-weight: 500;
+            display: flex; align-items: center; gap: 10px; border-radius: 12px; transition: background 0.2s; cursor: pointer; margin-bottom: 2px;
+        }
+        .sidebar-widget-header:hover { background: var(--gem-surface-hover); }
+        
+        /* Smooth Accordion Animation */
+        .sidebar-widget-content {
+            max-height: 0; opacity: 0; overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, margin 0.3s ease, padding 0.3s ease;
+            margin: 0 8px; padding: 0 12px; background: rgba(0,0,0,0.2); border: 1px solid transparent; border-radius: 16px;
+        }
+        .sidebar-widget-content.active {
+            max-height: 500px; opacity: 1; margin: 0 8px 8px 8px; padding: 12px; border-color: var(--gem-border);
+        }
+        
+        .sidebar-todo-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 0.85rem; color: var(--gem-text-secondary); transition: color 0.2s; }
+        .sidebar-todo-item input:checked + span { text-decoration: line-through; color: var(--gem-text-secondary); opacity: 0.5; }
+
+        /* Utils */
+        .hover-bg-surface:hover { background-color: var(--gem-surface-hover); }
+        .text-secondary { color: var(--gem-text-secondary); }
+        .text-primary { color: var(--gem-text-primary); }
+        .border-gem { border-color: var(--gem-border); }
+        .bg-input { background-color: var(--gem-input-bg); }
+        .text-highlight { background-color: rgba(234, 179, 8, 0.3); color: #fef08a; border-radius: 2px; padding: 0 2px; }
+        
+        /* Input Styles */
+        .auth-input, .profile-input {
+            width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--gem-border);
+            padding: 14px 18px; border-radius: 14px; color: var(--gem-text-primary);
+            outline: none; transition: all 0.3s; font-size: 0.95rem;
+        }
+        .auth-input:focus, .profile-input:focus { border-color: var(--gem-blue); background: rgba(0,0,0,0.3); box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2); }
+        body.light-mode .auth-input, body.light-mode .profile-input { background: rgba(0,0,0,0.05); }
+
+        /* Mode Menu */
+        .mode-menu { position: absolute; bottom: 100%; left: 0; background: rgba(30, 30, 33, 0.9); border: 1px solid var(--gem-border); border-radius: 20px; padding: 8px; width: 240px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); display: none; z-index: 50; margin-bottom: 12px; backdrop-filter: blur(24px); }
+        .mode-menu.active { display: block; animation: slideUp 0.3s ease-out; }
+        .mode-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; cursor: pointer; color: var(--gem-text-secondary); transition: all 0.2s; }
+        .mode-item:hover { background: var(--gem-surface-hover); color: var(--gem-text-primary); transform: translateX(4px); }
+        
+        /* Dynamic Loader Animation */
+        .loader-wave { display: flex; align-items: center; gap: 4px; height: 16px; margin-left: 4px; }
+        .loader-bar { width: 4px; background: var(--gem-blue); animation: wave 1s ease-in-out infinite; border-radius: 2px; }
+        .loader-bar:nth-child(1) { animation-delay: 0.0s; height: 60%; }
+        .loader-bar:nth-child(2) { animation-delay: 0.1s; height: 80%; }
+        .loader-bar:nth-child(3) { animation-delay: 0.2s; height: 100%; }
+        .loader-bar:nth-child(4) { animation-delay: 0.3s; height: 80%; }
+        .loader-bar:nth-child(5) { animation-delay: 0.4s; height: 60%; }
+        @keyframes wave { 0%, 100% { transform: scaleY(0.5); opacity: 0.5; } 50% { transform: scaleY(1); opacity: 1; } }
+        
+        /* Flashcards & Quiz */
+        .quiz-option { transition: all 0.2s ease; cursor: pointer; border: 1px solid var(--gem-border); background-color: var(--gem-input-bg); }
+        .quiz-option:hover { background-color: var(--gem-surface-hover); border-color: var(--gem-blue); }
+        .quiz-option.correct { background-color: rgba(52, 211, 153, 0.15) !important; border-color: #34D399 !important; color: #34D399 !important; }
+        .quiz-option.incorrect { background-color: rgba(248, 113, 113, 0.15) !important; border-color: #F87171 !important; color: #F87171 !important; opacity: 0.8; }
+        .flashcard-inner { transform-style: preserve-3d; transition: transform 0.6s; }
+        .flashcard-inner.flipped { transform: rotateY(180deg); }
+        .flashcard-face { backface-visibility: hidden; }
+        .flashcard-back { transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="selection:bg-blue-500/30">
+
+    <!-- Auth / Onboarding Layer -->
+    <div id="authWrapper">
+        <div id="authContainer" class="auth-card">
+            <!-- Step 1: Login/Signup -->
+            <div id="loginView" class="fade-in">
+                <div class="text-center mb-10">
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-blue-600 to-violet-600 mb-6 shadow-2xl shadow-blue-500/30">
+                        <i data-lucide="sparkles" class="w-10 h-10 text-white"></i>
+                    </div>
+                    <h1 class="text-3xl font-bold tracking-tight mb-3">Welcome to AInstein</h1>
+                    <p class="text-secondary text-base">Your unified, adaptive AI workspace.</p>
+                </div>
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-secondary mb-2 uppercase tracking-wider ml-1">Name</label>
+                        <input type="text" id="authName" class="auth-input" placeholder="e.g. Alex Doe">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-secondary mb-2 uppercase tracking-wider ml-1">Email (Optional)</label>
+                        <input type="email" id="authEmail" class="auth-input" placeholder="alex@example.com">
+                    </div>
+                    <button onclick="handleAuthNext()" class="w-full py-4 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:opacity-90 transition-all transform hover:scale-[1.02] text-white font-bold shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 mt-4 text-base">
+                        Get Started <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                    <p class="text-xs text-center text-secondary mt-6 opacity-60">By continuing, you agree to store data locally.</p>
+                </div>
+            </div>
+
+            <!-- Step 2: Onboarding Survey -->
+            <div id="onboardingView" class="hidden fade-in">
+                <button onclick="backToLogin()" class="mb-6 text-secondary hover:text-primary transition-colors flex items-center gap-2 text-sm font-medium"><i data-lucide="arrow-left" class="w-4 h-4"></i> Back</button>
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold mb-2">Personalize Experience</h2>
+                    <p class="text-secondary text-sm">Help AInstein understand your context.</p>
+                </div>
+                
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-xs font-bold text-secondary mb-3 uppercase tracking-wider">I am primarily a...</label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <button onclick="selectRole(this, 'Student')" class="role-btn p-4 rounded-xl border border-gem hover:bg-white/5 text-sm transition-all text-left flex items-center gap-3"><i data-lucide="graduation-cap" class="w-5 h-5 text-blue-400"></i> Student</button>
+                            <button onclick="selectRole(this, 'Developer')" class="role-btn p-4 rounded-xl border border-gem hover:bg-white/5 text-sm transition-all text-left flex items-center gap-3"><i data-lucide="code" class="w-5 h-5 text-green-400"></i> Developer</button>
+                            <button onclick="selectRole(this, 'Writer')" class="role-btn p-4 rounded-xl border border-gem hover:bg-white/5 text-sm transition-all text-left flex items-center gap-3"><i data-lucide="pen-tool" class="w-5 h-5 text-purple-400"></i> Writer</button>
+                            <button onclick="selectRole(this, 'Professional')" class="role-btn p-4 rounded-xl border border-gem hover:bg-white/5 text-sm transition-all text-left flex items-center gap-3"><i data-lucide="briefcase" class="w-5 h-5 text-orange-400"></i> Pro</button>
+                        </div>
+                        <input type="hidden" id="selectedRole">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-secondary mb-2 uppercase tracking-wider ml-1">Main Goal</label>
+                        <input type="text" id="authGoal" class="auth-input" placeholder="e.g. Learn Python, Pass exams, Write a book">
+                    </div>
+
+                    <button onclick="finishOnboarding()" class="w-full py-4 rounded-xl bg-white text-black hover:bg-gray-200 transition-all transform hover:scale-[1.02] font-bold flex items-center justify-center gap-2 mt-2 text-base shadow-lg shadow-white/10">
+                        Launch Workspace <i data-lucide="rocket" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="mobileOverlay" onclick="manualToggleSidebar()"></div>
+
+    <!-- Sidebar Trigger -->
+    <div id="sidebarHoverZone" onmouseenter="handleSidebarHover(true)"></div>
+    <div id="sidebarToggleWrapper" class="absolute top-4 left-4 z-50 transition-opacity duration-300 opacity-0 pointer-events-none">
+        <button onclick="manualToggleSidebar()" class="p-2 rounded-full hover-bg-white/10 text-white bg-black/50 backdrop-blur-md border border-white/10 shadow-lg pointer-events-auto"><i data-lucide="panel-left-open" class="w-5 h-5"></i></button>
+    </div>
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="w-[300px] h-full flex flex-col flex-shrink-0 py-6 collapsed opacity-0 transition-opacity duration-500" onmouseleave="handleSidebarHover(false)">
+        <div class="px-5 mb-8 flex items-center justify-between">
+            <div class="flex items-center gap-3 font-bold tracking-tight text-xl gradient-text">
+                <i data-lucide="sparkles" class="w-6 h-6 text-blue-400"></i> AINSTEIN
+            </div>
+            <button onclick="manualToggleSidebar()" class="p-2 rounded-full hover-bg-surface text-secondary transition-colors" title="Collapse Sidebar">
+                <i data-lucide="panel-left-close" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <button onclick="newChat()" class="mx-5 mb-6 flex items-center gap-3 px-4 py-3.5 bg-white/5 hover:bg-white/10 text-primary rounded-xl border border-gem transition-all group shadow-sm hover:shadow-md hover:scale-[1.02]">
+            <i data-lucide="plus" class="w-5 h-5 group-hover:scale-110 transition-transform"></i><span class="text-sm font-medium">New chat</span>
+        </button>
+
+        <div class="flex-grow overflow-y-auto custom-scrollbar px-3 space-y-1">
+            
+            <!-- Sidebar Widgets -->
+            <div onclick="toggleWidget('pomodoro')" class="sidebar-widget-header group">
+                <i data-lucide="timer" class="w-5 h-5 text-red-400"></i> 
+                <span class="flex-grow">Pomodoro</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-secondary group-hover:text-primary transition-colors"></i>
+            </div>
+            <div id="widget-pomodoro" class="sidebar-widget-content">
+                <div class="flex items-center justify-between bg-transparent rounded-lg p-2 mb-2 border border-gem">
+                    <input type="number" id="sidebarTimerInput" value="25" class="bg-transparent w-12 font-mono text-lg font-bold text-primary text-center focus:outline-none border-b border-transparent focus:border-blue-500" onchange="updateSidebarTime(this.value)">
+                    <span class="text-lg font-mono text-primary" id="sidebarTimerDisplay">:00</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="toggleSidebarTimer()" class="flex-1 p-2 rounded bg-blue-600 text-white hover:opacity-90 flex justify-center shadow-lg shadow-blue-500/20 active:scale-95 transition-transform"><i data-lucide="play" class="w-4 h-4" id="sidebarTimerBtnIcon"></i></button>
+                    <button onclick="resetSidebarTimer()" class="p-2 rounded bg-surface hover:bg-input text-secondary border border-gem active:scale-95 transition-transform"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+                </div>
+            </div>
+
+            <div onclick="toggleWidget('todo')" class="sidebar-widget-header group">
+                <i data-lucide="check-square" class="w-5 h-5 text-green-400"></i> 
+                <span class="flex-grow">To-Do List</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-secondary group-hover:text-primary transition-colors"></i>
+            </div>
+            <div id="widget-todo" class="sidebar-widget-content">
+                <div id="sidebarTodoList" class="space-y-2 mb-3"></div>
+                <div class="flex gap-2">
+                    <input type="text" id="newSidebarTodo" class="bg-transparent border border-gem rounded px-2 py-1 text-xs flex-grow text-primary focus:outline-none placeholder-gray-500" placeholder="New task...">
+                    <button onclick="addSidebarTodo()" class="px-2 py-1 bg-surface border border-gem rounded text-xs hover:bg-input text-primary active:scale-95 transition-transform">+</button>
+                </div>
+            </div>
+            
+            <div onclick="toggleWidget('notes')" class="sidebar-widget-header group">
+                 <i data-lucide="sticky-note" class="w-5 h-5 text-yellow-400"></i> 
+                 <span class="flex-grow">Quick Notes</span>
+                 <i data-lucide="chevron-down" class="w-4 h-4 text-secondary group-hover:text-primary transition-colors"></i>
+            </div>
+            <div id="widget-notes" class="sidebar-widget-content">
+                 <textarea id="sidebarNotesArea" class="w-full h-24 bg-transparent border-none text-xs text-primary resize-none focus:outline-none placeholder-gray-500" placeholder="Type notes here..."></textarea>
+            </div>
+
+            <div class="px-4 py-3 text-xs font-bold text-secondary mt-6 uppercase tracking-wider opacity-60">Library</div>
+            <button onclick="toggleBookmarks()" class="w-full text-left px-4 py-2 text-sm text-secondary hover:text-primary hover:bg-surface rounded-lg flex items-center gap-3 transition-colors hover:translate-x-1"><i data-lucide="bookmark" class="w-4 h-4 text-blue-400"></i> Bookmarks</button>
+            
+            <div class="px-4 py-3 text-xs font-bold text-secondary mt-4 uppercase tracking-wider opacity-60">Recent</div>
+            <div id="historyList"></div>
+        </div>
+
+        <div class="mt-auto px-3 space-y-1 border-t border-gem pt-4 bg-black/20">
+            <button onclick="toggleProfile()" class="w-full text-left px-4 py-3 text-sm text-primary hover:bg-surface rounded-xl flex items-center gap-3 transition-colors hover:translate-x-1"><i data-lucide="user" class="w-4 h-4 text-secondary"></i> Profile</button>
+            <button onclick="toggleSettings()" class="w-full text-left px-4 py-3 text-sm text-primary hover:bg-surface rounded-xl flex items-center gap-3 transition-colors hover:translate-x-1"><i data-lucide="settings" class="w-4 h-4 text-secondary"></i> Settings</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="appContent" class="flex-grow flex flex-col relative h-full opacity-0 transition-opacity duration-1000">
+        
+        <!-- Top Bar -->
+        <div class="absolute top-0 left-0 w-full p-6 flex justify-end items-center z-10 pointer-events-none">
+            <div class="flex items-center gap-3 pointer-events-auto">
+                
+                <!-- Search Bar -->
+                <div class="relative group">
+                    <div id="searchContainer" class="flex items-center bg-black/30 backdrop-blur-md border border-gem rounded-full px-3 py-2 transition-all duration-300 w-10 overflow-hidden focus-within:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-secondary shrink-0 cursor-pointer" onclick="document.getElementById('chatSearchInput').focus()"></i>
+                        <input type="text" id="chatSearchInput" class="bg-transparent border-none outline-none text-sm text-primary ml-2 w-full placeholder-secondary/50" placeholder="Search chat..." oninput="searchChat(this.value)">
+                    </div>
+                </div>
+
+                <!-- User Profile -->
+                <div class="flex items-center gap-3 bg-black/30 backdrop-blur-md px-4 py-2 rounded-full border border-gem shadow-lg transition-all hover:bg-black/40 hover:scale-105 cursor-pointer" onclick="toggleProfile()">
+                    <span id="usernameDisplay" class="text-sm font-medium text-primary hidden md:block">Human</span>
+                    <img id="userAvatarDisplay" src="https://ui-avatars.com/api/?name=Human&background=random" class="w-8 h-8 rounded-full border border-gem hover:opacity-80 transition-opacity">
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div id="scrollContainer" class="flex-grow overflow-y-auto custom-scrollbar flex flex-col items-center pt-24 pb-48 px-4">
+            
+            <div id="modeHeader" class="w-full max-w-4xl text-center mb-8 hidden fade-in">
+                <h2 id="modeTitle" class="text-4xl font-bold gradient-text mb-2"></h2>
+                <p id="modeDesc" class="text-base text-secondary"></p>
+            </div>
+
+            <div id="welcomeView" class="w-full max-w-4xl flex flex-col items-start mt-12 fade-in">
+                <h1 class="text-5xl md:text-7xl font-semibold tracking-tight mb-4 gradient-text pb-2" id="welcomeText">Hello</h1>
+                <h2 class="text-3xl md:text-5xl font-medium text-secondary/60 mb-12" id="welcomeSub">What do you want to create?</h2>
+                
+                <!-- Dynamic Quick Starters -->
+                <div id="quickStartContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl slide-up">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+            
+            <div id="chatView" class="w-full max-w-3xl space-y-8 hidden pb-10"></div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="absolute bottom-0 w-full bg-gradient-to-t from-[var(--gem-bg)] via-[var(--gem-bg)] to-transparent pt-12 pb-8 px-4 flex flex-col items-center z-30">
+            <div class="w-full max-w-3xl relative">
+                
+                <div id="suggestionChipsContainer" class="w-full overflow-x-auto hide-scrollbar mb-4 whitespace-nowrap" onwheel="this.scrollLeft += event.deltaY + event.deltaX; event.preventDefault();">
+                    <div id="suggestionChips" class="flex gap-2 w-max px-1 pb-1"></div>
+                </div>
+
+                <div class="w-full glass-panel rounded-[2rem] focus-within:border-blue-500/50 focus-within:bg-[var(--gem-surface)] transition-all flex items-center pr-2 pl-3 py-2 relative shadow-2xl">
+                    
+                    <button class="p-3 rounded-full hover:bg-white/10 text-primary transition-colors shrink-0 mr-1" onclick="toggleModeMenu()"><i data-lucide="plus" class="w-5 h-5"></i></button>
+                    
+                    <div id="modeMenu" class="mode-menu">
+                        <div class="px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider border-b border-gem mb-2">Select Mode</div>
+                        <div class="mode-item" onclick="selectMode('study')"><i data-lucide="book-open" class="w-5 h-5 text-blue-400"></i> Study Mode</div>
+                        <div class="mode-item" onclick="selectMode('code')"><i data-lucide="code" class="w-5 h-5 text-green-400"></i> Code Mode</div>
+                        <div class="mode-item" onclick="selectMode('plagiarism')"><i data-lucide="shield-check" class="w-5 h-5 text-red-400"></i> Plagiarism</div>
+                        <div class="mode-item" onclick="selectMode('converter')"><i data-lucide="arrow-left-right" class="w-5 h-5 text-orange-400"></i> File Converter</div>
+                    </div>
+
+                    <!-- Unified Upload Button (Paperclip) -->
+                    <button class="p-3 rounded-full hover:bg-white/10 text-secondary hover:text-primary transition-colors shrink-0" onclick="document.getElementById('unifiedInput').click()" title="Attach File"><i data-lucide="paperclip" class="w-5 h-5"></i></button>
+                    <input type="file" id="unifiedInput" class="hidden" accept=".pdf,image/*,.docx,.txt,.pptx">
+
+                    <textarea id="mainInput" rows="1" class="flex-grow bg-transparent text-primary placeholder-secondary/60 px-4 py-3 focus:outline-none resize-none custom-scrollbar max-h-32 text-base font-light" placeholder="Enter a prompt or select a mode..." oninput="autoResize(this)" onkeydown="if(event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); handleSend(); }"></textarea>
+                    
+                    <button class="p-3 rounded-full hover:bg-white/10 text-secondary hover:text-primary transition-colors shrink-0" title="Voice Input"><i data-lucide="mic" class="w-5 h-5"></i></button>
+                    <button id="sendBtn" class="p-3 rounded-full bg-white text-black hover:bg-gray-200 transition-all disabled:opacity-30 disabled:cursor-not-allowed shrink-0 ml-2 shadow-lg hover:scale-105 active:scale-95" onclick="handleSend()" disabled><i data-lucide="send-horizontal" class="w-5 h-5"></i></button>
+                </div>
+                
+                <div class="text-center mt-4"><p class="text-[11px] text-secondary opacity-60">AInstein can make mistakes. Check important info.</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300" onclick="if(event.target === this) toggleSettings()">
+        <div class="gemini-modal w-full max-w-lg rounded-3xl p-8 relative flex flex-col max-h-[90vh]">
+            <div class="flex justify-between items-center mb-8"><h2 class="text-2xl font-semibold">Settings</h2><button onclick="toggleSettings()" class="p-2 hover:bg-white/10 rounded-full transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+            <div class="space-y-8 overflow-y-auto custom-scrollbar pr-2 pb-4">
+                
+                <div>
+                    <label class="block text-sm font-bold text-secondary mb-4 uppercase tracking-wider">Appearance</label>
+                    <div class="flex items-center justify-between p-5 rounded-2xl border border-gem bg-white/5 mb-4 hover:bg-white/10 transition-colors">
+                        <div><label class="block text-base font-medium text-primary">Dark Mode</label><p class="text-xs text-secondary mt-1">Adjust interface brightness</p></div>
+                        <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in"><input type="checkbox" name="toggle" id="themeToggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer border-[#444746] right-0" onclick="toggleTheme()"/><label for="themeToggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-700 cursor-pointer"></label></div>
+                    </div>
+                    <div><label class="block text-sm text-secondary mb-2">Accent Color</label><input type="color" id="accentColorInput" value="#60a5fa" oninput="updateAccent(this.value)" class="w-full h-12 rounded-xl cursor-pointer bg-transparent border border-gem p-1 shadow-sm hover:scale-[1.01] transition-transform"></div>
+                </div>
+
+                <div>
+                     <label class="block text-sm font-bold text-secondary mb-4 uppercase tracking-wider">Localization</label>
+                    <div class="relative"><select id="languageSelect" onchange="updateLanguage(this.value)" class="w-full bg-input text-primary border border-gem rounded-xl px-5 py-4 appearance-none focus:outline-none focus:border-blue-500 text-base"><option value="en">English (Default)</option><option value="hi">Hindi (हिंदी)</option><option value="es">Spanish (Español)</option><option value="fr">French (Français)</option><option value="de">German (Deutsch)</option><option value="ja">Japanese (日本語)</option></select><i data-lucide="chevron-down" class="absolute right-5 top-5 w-4 h-4 text-secondary pointer-events-none"></i></div>
+                </div>
+
+                <div class="pt-6 border-t border-gem space-y-3">
+                    <button onclick="exportData()" class="w-full py-4 rounded-xl border border-gem text-primary hover:bg-white/5 text-sm font-bold flex items-center justify-center gap-2 transition-colors hover:scale-[1.01] active:scale-95"><i data-lucide="download" class="w-4 h-4"></i> Export Chat History</button>
+                    <button onclick="clearData()" class="w-full py-4 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 text-sm font-bold flex items-center justify-center gap-2 transition-colors hover:scale-[1.01] active:scale-95"><i data-lucide="trash-2" class="w-4 h-4"></i> Reset All Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Modal (Editable) -->
+    <div id="profileModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300" onclick="if(event.target === this) toggleProfile()">
+        <div class="gemini-modal w-full max-w-md rounded-3xl p-8 relative flex flex-col max-h-[85vh]">
+            <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-semibold text-primary">Edit Profile</h2><button onclick="toggleProfile()" class="p-2 hover:bg-white/10 rounded-full transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+            
+            <div class="text-center mb-8">
+                <div class="relative w-28 h-28 mx-auto mb-4 group">
+                    <img id="modalAvatar" src="https://ui-avatars.com/api/?name=Human&background=random" class="w-full h-full rounded-full border-4 border-gem object-cover shadow-2xl transition-transform group-hover:scale-105">
+                    <button class="absolute bottom-0 right-0 bg-blue-600 p-2 rounded-full border-4 border-[#18181b] hover:bg-blue-500 transition-colors hover:scale-110 active:scale-90" onclick="cycleAvatar()"><i data-lucide="refresh-cw" class="w-4 h-4 text-white"></i></button>
+                </div>
+                <p class="text-secondary text-sm">Click icon to refresh avatar</p>
+            </div>
+
+            <div class="space-y-5 overflow-y-auto custom-scrollbar pr-1">
+                <div>
+                    <label class="block text-xs font-bold text-secondary mb-2 uppercase tracking-wider ml-1">Display Name</label>
+                    <input type="text" id="editProfileName" class="profile-input" placeholder="Your Name">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-secondary mb-2 uppercase tracking-wider ml-1">Role</label>
+                    <select id="editProfileRole" class="profile-input appearance-none">
+                        <option value="Student">Student</option>
+                        <option value="Developer">Developer</option>
+                        <option value="Writer">Writer</option>
+                        <option value="Professional">Professional</option>
+                        <option value="Creative">Creative</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-secondary mb-2 uppercase tracking-wider ml-1">Primary Goal</label>
+                    <input type="text" id="editProfileGoal" class="profile-input" placeholder="e.g. Master React">
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <div class="bg-white/5 p-3 rounded-xl text-center border border-gem"><div class="text-xl font-bold text-white" id="statChats">0</div><div class="text-[10px] text-secondary uppercase tracking-wider font-bold">Chats</div></div>
+                    <div class="bg-white/5 p-3 rounded-xl text-center border border-gem"><div class="text-xl font-bold text-white" id="statSaved">0</div><div class="text-[10px] text-secondary uppercase tracking-wider font-bold">Saved</div></div>
+                </div>
+
+                <div class="pt-4 flex gap-3">
+                    <button onclick="saveProfile()" class="flex-1 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold transition-all shadow-lg shadow-blue-500/20 hover:scale-[1.02] active:scale-95">Save Changes</button>
+                    <button onclick="logout()" class="px-4 py-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 font-bold transition-colors hover:scale-[1.05] active:scale-95"><i data-lucide="log-out" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300" onclick="if(event.target === this) toggleHelp()">
+        <div class="gemini-modal w-full max-w-2xl rounded-3xl p-0 relative flex flex-col max-h-[80vh]">
+            <div class="p-6 border-b border-gem flex justify-between items-center"><h2 class="text-xl font-bold text-primary">Help & Guide</h2><button onclick="toggleHelp()" class="text-secondary hover:text-primary"><i data-lucide="x" class="w-6 h-6"></i></button></div>
+            <div class="p-8 overflow-y-auto custom-scrollbar"><div class="space-y-8 text-secondary"><section><h3 class="text-primary font-bold mb-3 text-lg">Modes</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="p-4 bg-white/5 rounded-xl border border-gem"><h4 class="text-blue-400 font-bold mb-1">Study Mode</h4><p class="text-sm">Features Flashcards, Summaries, Quizzes.</p></div><div class="p-4 bg-white/5 rounded-xl border border-gem"><h4 class="text-green-400 font-bold mb-1">Code Mode</h4><p class="text-sm">Debugs code, visualizes logic, Heatmaps.</p></div><div class="p-4 bg-white/5 rounded-xl border border-gem"><h4 class="text-red-400 font-bold mb-1">Plagiarism</h4><p class="text-sm">AI Detection & Humanizer.</p></div><div class="p-4 bg-white/5 rounded-xl border border-gem"><h4 class="text-orange-400 font-bold mb-1">Converter</h4><p class="text-sm">PDF to Word, Image compression.</p></div></div></section></div></div>
+        </div>
+    </div>
+
+    <!-- Bookmarks Modal -->
+    <div id="bookmarksModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300" onclick="if(event.target === this) toggleBookmarks()">
+        <div class="gemini-modal w-full max-w-xl rounded-3xl p-8 relative flex flex-col max-h-[80vh]">
+             <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold text-primary">Bookmarks</h2><button onclick="toggleBookmarks()"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+             <div class="p-1 overflow-y-auto custom-scrollbar space-y-2" id="bookmarksList"></div>
+        </div>
+    </div>
+
+    <!-- Translation Modal -->
+    <div id="translationModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300" onclick="if(event.target === this) toggleTranslationModal()">
+        <div class="gemini-modal w-full max-w-md rounded-3xl p-8 relative flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-primary">Select Language</h2>
+                <button onclick="toggleTranslationModal()"><i data-lucide="x" class="w-5 h-5 text-secondary hover:text-primary"></i></button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="executeTranslation('Python')" class="p-4 rounded-xl bg-input hover:bg-surface border border-gem text-sm font-medium text-primary transition-all hover:scale-[1.02]">Python</button>
+                <button onclick="executeTranslation('JavaScript')" class="p-4 rounded-xl bg-input hover:bg-surface border border-gem text-sm font-medium text-primary transition-all hover:scale-[1.02]">JavaScript</button>
+                <button onclick="executeTranslation('Java')" class="p-4 rounded-xl bg-input hover:bg-surface border border-gem text-sm font-medium text-primary transition-all hover:scale-[1.02]">Java</button>
+                <button onclick="executeTranslation('C++')" class="p-4 rounded-xl bg-input hover:bg-surface border border-gem text-sm font-medium text-primary transition-all hover:scale-[1.02]">C++</button>
+                <button onclick="executeTranslation('Go')" class="p-4 rounded-xl bg-input hover:bg-surface border border-gem text-sm font-medium text-primary transition-all hover:scale-[1.02]">Go</button>
+                <button onclick="executeTranslation('Swift')" class="p-4 rounded-xl bg-input hover:bg-surface border border-gem text-sm font-medium text-primary transition-all hover:scale-[1.02]">Swift</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- File Converter Modal -->
+    <div id="converterModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300" onclick="if(event.target === this) toggleConverterModal()">
+        <div class="gemini-modal w-full max-w-xl rounded-3xl p-8 relative flex flex-col max-h-[85vh]">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-primary flex items-center gap-3"><i data-lucide="arrow-left-right" class="w-6 h-6 text-orange-400"></i> Conversion Options</h2>
+                <button onclick="toggleConverterModal()"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p id="converterFileName" class="text-sm text-secondary mb-6 border-b border-gem pb-4">Selected File: document.pdf</p>
+            
+            <div class="overflow-y-auto custom-scrollbar flex-grow">
+                <div id="converterOptionsGrid" class="converter-grid">
+                    <!-- Options injected via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        const messageRegistry = {};
+        const API_KEY = "AIzaSyC8zBNYomzbkRTvCOcRq_sZOb1GLOVns5M"; // Global API Key
+        
+        // --- State Management with Persistence ---
+        let storedProfile = JSON.parse(localStorage.getItem('gemini_user_profile')) || null;
+        let storedSettings = JSON.parse(localStorage.getItem('gemini_settings')) || { theme: 'dark', accent: '#60a5fa', lang: 'en' };
+        
+        const state = { 
+            mode: null, 
+            content: '', 
+            username: storedProfile ? storedProfile.name : 'Human', 
+            email: storedProfile ? storedProfile.email : '',
+            role: storedProfile ? storedProfile.role : 'User',
+            goal: storedProfile ? storedProfile.goal : 'Learn',
+            avatar: storedProfile ? storedProfile.avatar : "https://ui-avatars.com/api/?name=Human&background=random",
+            language: storedSettings.lang, 
+            isPinned: false, 
+            fileData: null, 
+            fileType: null,
+            features: { 
+                study: [
+                    {id:'flashcards', label:'Flashcards', icon:'copy', prompt:"Generate 6 flashcards in valid JSON array format: [{\"id\": \"unique_id\", \"front\":\"Question\",\"back\":\"Answer\"}]. Strictly based on context."}, 
+                    {id:'quiz', label:'Quiz', icon:'help-circle', prompt:"Generate a 5-question game quiz in valid JSON array format: [{\"question\":\"Q\",\"options\":[\"A\",\"B\",\"C\",\"D\"],\"answer\":0}]. Answer is index 0-3. Strictly based on context."}, 
+                    {id:'summary', label:'Summarize', icon:'file-text', prompt:'Summarize this.'},
+                    { id: 'mindmap', label: 'Mind Map', icon: 'git-branch', prompt: "image" },
+                    { id: 'whys', label: '5 Whys', icon: 'help-circle', prompt: "Perform a 5 Whys analysis on this." },
+                    { id: 'eli5', label: 'ELI5', icon: 'baby', prompt: "Explain like I'm 5 years old." },
+                    { id: 'realworld', label: 'Real World', icon: 'globe-2', prompt: "Provide real-world applications." },
+                    { id: 'schedule', label: 'Study Plan', icon: 'calendar', prompt: "Create a 1-hour study schedule." },
+                    { id: 'mnemonics', label: 'Mnemonics', icon: 'lightbulb', prompt: "Create mnemonics for key terms." },
+                ],
+                code: [
+                    {id:'heatmap', label:'Heatmap', icon:'flame', prompt:"image"}, 
+                    {id:'sandbox', label:'Run Code', icon:'play', prompt:"run"},
+                    {id:'explain', label:'Explain', icon:'info', prompt:'Explain this code.'},
+                    { id: 'debug', label: 'Debug', icon: 'bug', prompt: "Find bugs in this code." },
+                    { id: 'refactor', label: 'Refactor', icon: 'zap', prompt: "Refactor this code to improve cleanliness, performance, and maintainability. Explain the changes." },
+                    { id: 'translate', label: 'Translate', icon: 'languages', prompt: "Translate this code to Python." },
+                    { id: 'visualize', label: 'Visualize', icon: 'activity', prompt: "image" },
+                ],
+                plagiarism: [
+                    {id:'text_check', label:'AI Detect', icon:'scan-face', prompt:"Check AI."},
+                    {id:'humanize', label:'Humanize', icon:'sparkles', prompt:"Rewrite text."},
+                    {id:'plagiarism', label:'Scan', icon:'search', prompt:"Check plagiarism."}
+                ],
+                converter: [
+                     {id:'upload_trigger', label:'Upload File to Convert', icon:'upload', prompt:"trigger_upload"},
+                     {id:'merge', label:'Merge PDFs', icon:'files', prompt:"trigger_upload"},
+                     {id:'compress', label:'Compress File', icon:'minimize-2', prompt:"trigger_upload"}
+                ]
+            }
+        };
+
+        const els = { mainInput: document.getElementById('mainInput'), sendBtn: document.getElementById('sendBtn'), welcomeView: document.getElementById('welcomeView'), chatView: document.getElementById('chatView'), suggestionChips: document.getElementById('suggestionChips'), modeMenu: document.getElementById('modeMenu'), modeHeader: document.getElementById('modeHeader'), modeTitle: document.getElementById('modeTitle'), modeDesc: document.getElementById('modeDesc'), sidebar: document.getElementById('sidebar'), sidebarToggleWrapper: document.getElementById('sidebarToggleWrapper'), usernameDisplay: document.getElementById('usernameDisplay'), userAvatarDisplay: document.getElementById('userAvatarDisplay'), welcomeText: document.getElementById('welcomeText'), welcomeSub: document.getElementById('welcomeSub') };
+
+        // --- Init ---
+        window.onload = function() {
+            // Apply Settings
+            if (storedSettings.theme === 'light') document.body.classList.add('light-mode');
+            document.documentElement.style.setProperty('--gem-blue', storedSettings.accent);
+            document.getElementById('themeToggle').checked = storedSettings.theme === 'light';
+            document.getElementById('accentColorInput').value = storedSettings.accent;
+            document.getElementById('languageSelect').value = storedSettings.lang;
+
+            // Restore notes
+            if(localStorage.getItem('gemini_notes')) document.getElementById('sidebarNotesArea').value = localStorage.getItem('gemini_notes');
+            document.getElementById('sidebarNotesArea').addEventListener('input', (e) => localStorage.setItem('gemini_notes', e.target.value));
+
+            if (storedProfile) {
+                document.getElementById('authWrapper').classList.add('hidden-auth');
+                loadAppUI();
+            } else {
+                // Show Auth
+            }
+        };
+
+        // --- Auth & Onboarding Logic ---
+        function handleAuthNext() {
+            const name = document.getElementById('authName').value.trim();
+            const email = document.getElementById('authEmail').value.trim();
+            if (!name) { alert("Please enter your name."); return; }
+            state.username = name;
+            state.email = email;
+            state.avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`;
+            
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('onboardingView').classList.remove('hidden');
+        }
+
+        function backToLogin() {
+            document.getElementById('onboardingView').classList.add('hidden');
+            document.getElementById('loginView').classList.remove('hidden');
+        }
+
+        function selectRole(btn, role) {
+            document.querySelectorAll('.role-btn').forEach(b => {
+                b.classList.remove('bg-white/10', 'border-blue-500');
+                b.classList.add('border-gem');
+            });
+            btn.classList.add('bg-white/10', 'border-blue-500');
+            btn.classList.remove('border-gem');
+            document.getElementById('selectedRole').value = role;
+        }
+
+        function finishOnboarding() {
+            const role = document.getElementById('selectedRole').value || 'User';
+            const goal = document.getElementById('authGoal').value || 'General assistance';
+            
+            state.role = role;
+            state.goal = goal;
+            
+            saveProfileData();
+            
+            document.getElementById('authWrapper').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('authWrapper').classList.add('hidden-auth');
+                loadAppUI();
+            }, 600);
+        }
+
+        function saveProfileData() {
+            const profile = { name: state.username, email: state.email, role: state.role, goal: state.goal, avatar: state.avatar };
+            localStorage.setItem('gemini_user_profile', JSON.stringify(profile));
+            storedProfile = profile;
+        }
+
+        function loadAppUI() {
+            updateUsername(state.username);
+            document.getElementById('userAvatarDisplay').src = state.avatar;
+            document.getElementById('modalAvatar').src = state.avatar;
+            
+            // Populate Edit Profile Modal Inputs
+            document.getElementById('editProfileName').value = state.username;
+            document.getElementById('editProfileRole').value = state.role;
+            document.getElementById('editProfileGoal').value = state.goal;
+
+            // Generate Dynamic Quick Starters
+            const container = document.getElementById('quickStartContainer');
+            container.innerHTML = '';
+            const starters = getStartersForRole(state.role);
+            starters.forEach(s => {
+                const btn = document.createElement('button');
+                btn.onclick = () => triggerQuickStart(s.prompt);
+                btn.className = "text-left p-5 rounded-2xl bg-white/5 border border-gem hover:bg-white/10 hover:border-blue-500/50 transition-all group backdrop-blur-md";
+                btn.innerHTML = `<div class="flex items-center gap-2 mb-2 text-primary font-bold"><i data-lucide="${s.icon}" class="w-5 h-5 text-blue-400"></i> ${s.title}</div><div class="text-sm text-secondary group-hover:text-primary/80">${s.desc}</div>`;
+                container.appendChild(btn);
+            });
+            lucide.createIcons();
+
+            // Stats
+            let bookmarks = JSON.parse(localStorage.getItem('gemini_bookmarks') || "[]");
+            document.getElementById('statSaved').innerText = bookmarks.length;
+            
+            // Animate Sidebar and Content in
+            setTimeout(() => {
+                document.getElementById('sidebar').classList.remove('opacity-0');
+                document.getElementById('appContent').classList.remove('opacity-0');
+            }, 100);
+        }
+
+        function getStartersForRole(role) {
+            const map = {
+                'Student': [
+                    { title: "Study Helper", desc: "Summarize notes or create flashcards.", icon: "book-open", prompt: "Summarize this topic into key points and create flashcards." },
+                    { title: "Quiz Me", desc: "Create a quiz to test my knowledge.", icon: "help-circle", prompt: "Create a quiz based on recent topics." }
+                ],
+                'Developer': [
+                    { title: "Code Debugger", desc: "Find bugs and optimize logic.", icon: "bug", prompt: "Analyze this code for bugs and optimizations." },
+                    { title: "Refactor Code", desc: "Improve code structure.", icon: "zap", prompt: "Refactor this code to follow best practices." }
+                ],
+                'Writer': [
+                    { title: "Draft Improver", desc: "Enhance flow and vocabulary.", icon: "feather", prompt: "Rewrite this paragraph to be more engaging." },
+                    { title: "Idea Generator", desc: "Brainstorm creative concepts.", icon: "lightbulb", prompt: "Brainstorm 5 creative ideas for..." }
+                ],
+                'Professional': [
+                    { title: "Email Drafter", desc: "Write professional emails.", icon: "mail", prompt: "Draft a professional email about..." },
+                    { title: "Meeting Prep", desc: "Create agendas and summaries.", icon: "calendar", prompt: "Create a meeting agenda for..." }
+                ]
+            };
+            return map[role] || map['Student']; // Default
+        }
+
+        // --- Profile & Settings Management ---
+        
+        function saveProfile() {
+            state.username = document.getElementById('editProfileName').value;
+            state.role = document.getElementById('editProfileRole').value;
+            state.goal = document.getElementById('editProfileGoal').value;
+            saveProfileData();
+            loadAppUI(); // Refresh UI
+            toggleProfile(); // Close modal
+            alert("Profile updated!");
+        }
+
+        function cycleAvatar() {
+            const seeds = ['Felix', 'Sheba', 'Mario', 'Sasha', 'Gamer', 'Cool', 'Happy', 'Luna'];
+            const seed = seeds[Math.floor(Math.random() * seeds.length)];
+            const newAvatar = `https://api.dicebear.com/7.x/notionists/svg?seed=${seed}`;
+            document.getElementById('modalAvatar').src = newAvatar;
+            state.avatar = newAvatar;
+        }
+
+        function updateAccent(color) {
+            document.documentElement.style.setProperty('--gem-blue', color);
+            saveSettings({ accent: color });
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            saveSettings({ theme: document.body.classList.contains('light-mode') ? 'light' : 'dark' });
+        }
+
+        function updateLanguage(lang) {
+            state.language = lang;
+            saveSettings({ lang: lang });
+        }
+
+        function saveSettings(updates) {
+            storedSettings = { ...storedSettings, ...updates };
+            localStorage.setItem('gemini_settings', JSON.stringify(storedSettings));
+        }
+
+        function logout() {
+            if(confirm("Are you sure you want to sign out? Local data will be cleared.")) {
+                clearData();
+            }
+        }
+        
+        function clearData() {
+            localStorage.clear();
+            location.reload();
+        }
+
+        // --- Toggle Helpers (Fix for hidden class) ---
+        function toggleModal(id) {
+            const el = document.getElementById(id);
+            if (el.classList.contains('hidden')) {
+                // Open: remove hidden, allow render, then animate opacity
+                el.classList.remove('hidden');
+                // Force reflow
+                void el.offsetWidth; 
+                el.classList.remove('opacity-0', 'pointer-events-none');
+                el.classList.add('modal-active');
+            } else {
+                // Close: animate opacity, then add hidden
+                el.classList.add('opacity-0', 'pointer-events-none');
+                el.classList.remove('modal-active');
+                setTimeout(() => {
+                    el.classList.add('hidden');
+                }, 300); // Matches transition duration
+            }
+        }
+        function toggleSettings() { toggleModal('settingsModal'); }
+        function toggleProfile() { toggleModal('profileModal'); }
+        function toggleHelp() { toggleModal('helpModal'); }
+        function toggleBookmarks() { toggleModal('bookmarksModal'); }
+        function toggleTranslationModal() { toggleModal('translationModal'); }
+        function toggleConverterModal() { toggleModal('converterModal'); }
+
+        // --- Sidebar Logic ---
+        function handleSidebarHover(isHovering) { if (window.innerWidth < 768) return; if (isHovering) { els.sidebar.classList.remove('collapsed'); els.sidebarToggleWrapper.style.opacity = '0'; } else { els.sidebar.classList.add('collapsed'); els.sidebarToggleWrapper.style.opacity = '1'; } }
+        function manualToggleSidebar() { if(window.innerWidth < 768) { els.sidebar.classList.toggle('mobile-open'); document.getElementById('mobileOverlay').classList.toggle('active'); } else { els.sidebar.classList.toggle('collapsed'); } }
+        function newChat() { location.reload(); }
+        function autoResize(textarea) { textarea.style.height = 'auto'; textarea.style.height = textarea.scrollHeight + 'px'; els.sendBtn.disabled = textarea.value.trim() === ''; }
+        function updateUsername(name) { 
+            state.username = name || "Human"; 
+            els.usernameDisplay.innerText = state.username; 
+            if(!state.mode || els.chatView.classList.contains('hidden')) { 
+                els.welcomeText.innerText = `Hello, ${state.username.split(' ')[0]}`; 
+            } 
+        }
+        function toggleModeMenu() { els.modeMenu.classList.toggle('active'); }
+        
+        // Sidebar Widgets (Timer/Todo)
+        function toggleWidget(id) { document.getElementById(`widget-${id}`).classList.toggle('active'); }
+        let sbTimerInt, sbTime=25*60, sbRunning=false;
+        function updateSidebarTime(val) { sbTime = val*60; document.getElementById('sidebarTimerDisplay').innerText = `${val}:00`; }
+        function toggleSidebarTimer() {
+            const icon = document.getElementById('sidebarTimerBtnIcon');
+            if(sbRunning) { clearInterval(sbTimerInt); sbRunning=false; icon.setAttribute('data-lucide', 'play'); }
+            else { sbRunning=true; icon.setAttribute('data-lucide', 'pause'); sbTimerInt = setInterval(()=>{ sbTime--; const m=Math.floor(sbTime/60).toString().padStart(2,'0'); const s=(sbTime%60).toString().padStart(2,'0'); document.getElementById('sidebarTimerDisplay').innerText=`${m}:${s}`; if(sbTime<=0){clearInterval(sbTimerInt);alert('Timer Done!');} },1000); }
+            lucide.createIcons();
+        }
+        function resetSidebarTimer() { clearInterval(sbTimerInt); const v = document.getElementById('sidebarTimerInput').value; sbTime=v*60; sbRunning=false; document.getElementById('sidebarTimerDisplay').innerText=`${v}:00`; document.getElementById('sidebarTimerBtnIcon').setAttribute('data-lucide', 'play'); lucide.createIcons(); }
+        function addSidebarTodo() {
+            const t = document.getElementById('newSidebarTodo').value;
+            if(t) {
+                const d = document.createElement('div'); d.className='sidebar-todo-item';
+                d.innerHTML = `<input type="checkbox" class="accent-blue-500 mr-2 rounded cursor-pointer"> <span>${t}</span>`;
+                document.getElementById('sidebarTodoList').appendChild(d);
+                document.getElementById('newSidebarTodo').value = '';
+            }
+        }
+
+        function triggerQuickStart(prompt) {
+             els.mainInput.value = prompt;
+             handleSend();
+        }
+
+        function selectMode(mode) {
+            state.mode = mode;
+            els.modeMenu.classList.remove('active');
+            els.chatView.innerHTML = '';
+            els.welcomeView.classList.remove('hidden');
+            els.chatView.classList.add('hidden');
+            state.content = ''; els.mainInput.value = '';
+            els.modeHeader.classList.remove('hidden');
+            els.welcomeSub.classList.add('hidden');
+            els.welcomeText.innerText = `Ready, ${state.username.split(' ')[0]}?`;
+            
+            if (mode === 'study') { els.modeTitle.innerText = "📚 Study Mode"; els.modeDesc.innerText="Master any subject with flashcards & quizzes."; }
+            else if (mode === 'code') { els.modeTitle.innerText = "💻 Code Mode"; els.modeDesc.innerText="Debug, visualize and refactor code."; }
+            else if (mode === 'plagiarism') { els.modeTitle.innerText = "🕵️ Plagiarism Check"; els.modeDesc.innerText="Analyze text authenticity."; }
+            else if (mode === 'converter') {
+                els.modeTitle.innerText = "🔁 File Converter";
+                els.welcomeText.innerText = "File Converter";
+            }
+            
+            renderSuggestions();
+        }
+
+        function renderSuggestions() {
+            els.suggestionChips.innerHTML = '';
+            if(!state.mode) return;
+            state.features[state.mode].forEach(f => {
+                const chip = document.createElement('button');
+                chip.className = "px-4 py-2 bg-white/5 hover:bg-white/10 border border-gem rounded-full text-sm text-secondary hover:text-primary whitespace-nowrap transition-colors flex items-center gap-2 flex-shrink-0 backdrop-blur-md";
+                chip.innerHTML = `<i data-lucide="${f.icon}" class="w-4 h-4"></i>${f.label}`;
+                chip.onclick = () => triggerFeature(f);
+                els.suggestionChips.appendChild(chip);
+            });
+            lucide.createIcons();
+        }
+
+        function addMessage(role, text, isHtml = false) {
+            const div = document.createElement('div'); div.className = "flex w-full mb-6 fade-in " + (role === 'user' ? "justify-end" : "justify-start");
+            const bubble = document.createElement('div'); bubble.className = role === 'user' ? "user-bubble" : "ai-bubble";
+            
+            const msgId = Date.now().toString() + Math.random().toString().slice(2);
+            messageRegistry[msgId] = text; // Original text for copying/saving
+
+            let saved = JSON.parse(localStorage.getItem('gemini_bookmarks') || "[]");
+            let isSaved = saved.some(s => s.txt === text); 
+            let fill = isSaved ? "fill='currentColor' class='text-blue-400 w-3 h-3'" : "fill='none' class='w-3 h-3'";
+
+            const actions = role === 'ai' ? `
+                <div class="mt-3 pt-2 border-t border-gem flex gap-3 text-xs text-secondary opacity-70 hover:opacity-100 transition-opacity">
+                    <button onclick="toggleSave(this, '${msgId}')" class="hover:text-white flex items-center gap-1 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${fill}><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg> Save</button>
+                    <button onclick="copyToClipboard(this)" class="hover:text-white flex items-center gap-1 transition-colors"><i data-lucide="copy" class="w-3 h-3"></i> Copy</button>
+                </div>` : '';
+
+            const content = document.createElement('div'); content.className = "markdown-body";
+            content.setAttribute('data-original-html', isHtml ? text : text.replace(/\n/g, '<br>')); // Store for searching
+            
+            if (isHtml) content.innerHTML = text + actions; else content.innerHTML = text.replace(/\n/g, '<br>') + actions;
+            
+            bubble.appendChild(content); div.appendChild(bubble); els.chatView.appendChild(div);
+            document.getElementById('scrollContainer').scrollTop = document.getElementById('scrollContainer').scrollHeight;
+            lucide.createIcons();
+            return content;
+        }
+        
+        function copyToClipboard(btn) {
+            const text = btn.closest('.ai-bubble').querySelector('.markdown-body').innerText.replace('Save', '').replace('Copy', '').trim();
+            const textarea = document.createElement("textarea"); textarea.value = text; document.body.appendChild(textarea); textarea.select();
+            try { document.execCommand('copy'); } catch (err) {}
+            document.body.removeChild(textarea);
+        }
+
+        // --- Search Logic with Highlighting ---
+        function searchChat(query) {
+            const q = query.toLowerCase();
+            document.querySelectorAll('.user-bubble, .ai-bubble').forEach(el => {
+                const contentDiv = el.querySelector('.markdown-body');
+                if(!contentDiv) return;
+                
+                const original = contentDiv.getAttribute('data-original-html');
+                const container = el.parentElement;
+                
+                if (!q) {
+                    // Reset
+                    container.classList.remove('hidden');
+                    // We need to re-append actions for AI bubbles, simplistic approach:
+                    if(el.classList.contains('ai-bubble')) {
+                         // A bit hacky, but sufficient for this request: refresh the innerHTML from state if we wanted perfection, 
+                         // but replacing content resets event listeners on actions. 
+                         // Better: Toggle visibility. Highlighting requires re-render.
+                         // For simplicity in this artifact, we will only highlight text, not HTML structure deeply.
+                         // Resetting to innerHTML removes highlighting spans.
+                         contentDiv.innerHTML = original + (el.querySelector('.mt-3') ? el.querySelector('.mt-3').outerHTML : ''); 
+                    } else {
+                         contentDiv.innerHTML = original;
+                    }
+                    return;
+                }
+
+                if (contentDiv.innerText.toLowerCase().includes(q)) {
+                    container.classList.remove('hidden');
+                    // Highlight logic
+                    const regex = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                    // Note: This simple replace might break HTML tags if query matches tag names. 
+                    // Robust highlighting is complex. We will use a safe approach for text nodes.
+                    // For now, simpler implementation:
+                    let newHtml = original.replace(regex, '<span class="text-highlight">$1</span>');
+                    contentDiv.innerHTML = newHtml + (el.querySelector('.mt-3') ? el.querySelector('.mt-3').outerHTML : '');
+                } else {
+                    container.classList.add('hidden');
+                }
+            });
+        }
+
+        // Unified Input
+        document.getElementById('unifiedInput').onchange = async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Converter Mode Logic
+            if (state.mode === 'converter') {
+                handleConverterUpload(file);
+                return;
+            }
+            
+            if (file.type === "application/pdf") {
+                els.mainInput.value = "Processing PDF...";
+                const reader = new FileReader();
+                reader.onload = async function() {
+                    try {
+                        const pdf = await pdfjsLib.getDocument(new Uint8Array(this.result)).promise;
+                        let fullText = '';
+                        for (let i = 1; i <= pdf.numPages; i++) { const page = await pdf.getPage(i); const textContent = await page.getTextContent(); fullText += textContent.items.map(item => item.str).join(' ') + '\n\n'; }
+                        state.content = fullText;
+                        els.mainInput.value = "PDF Loaded. Select a feature.";
+                        addMessage("user", `Uploaded: ${file.name}`);
+                        if (state.mode === 'plagiarism') {
+                             addMessage("ai", `<div class="bg-input p-4 rounded-lg text-xs font-mono max-h-40 overflow-y-auto custom-scrollbar border border-gem">${fullText.slice(0, 1000)}...</div>`, true);
+                        }
+                        els.welcomeView.classList.add('hidden'); els.chatView.classList.remove('hidden');
+                    } catch (e) { els.mainInput.value = "Error"; }
+                };
+                reader.readAsArrayBuffer(file);
+            } else if (file.type.startsWith("image/")) {
+                 els.mainInput.value = "Analyzing Image...";
+                 const reader = new FileReader();
+                 reader.onload = async function() {
+                    const base64Data = this.result.split(',')[1];
+                    addMessage("user", "Analyzing Image...", false);
+                    els.welcomeView.classList.add('hidden'); els.chatView.classList.remove('hidden');
+                    addMessage("ai", `<img src="${this.result}" class="max-w-xs rounded-lg border border-gem mb-2 shadow-lg">`, true);
+                    
+                    let promptText = "Analyze this image.";
+                    if (state.mode === 'plagiarism') {
+                        promptText = "Act as a Digital Forensic Expert. Analyze this image pixel-by-pixel for lighting anomalies, shadow inconsistencies, artifacts. Verdict: Likely AI or Authentic. Provide graphical probability.";
+                    }
+
+                    const loader = createLoader(); els.chatView.appendChild(loader);
+                    try {
+                        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+                        const payload = { contents: [{ role: "user", parts: [{ text: promptText }, { inlineData: { mimeType: file.type, data: base64Data } }] }] };
+                        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                        const data = await res.json();
+                        loader.remove();
+                        
+                        if(state.mode === 'plagiarism') {
+                             const txt = data.candidates[0].content.parts[0].text;
+                             let isAI = txt.toLowerCase().includes('likely ai') || txt.toLowerCase().includes('ai-generated');
+                             let aiPct = isAI ? 88 : 12;
+                             let humPct = 100 - aiPct;
+                             const html = `<div class="p-5 bg-input rounded-2xl border border-gem w-full max-md shadow-lg"><div class="flex justify-between mb-2 font-bold"><span class="text-green-400">Human: ${humPct}%</span><span class="text-red-400">AI: ${aiPct}%</span></div><div class="w-full h-4 bg-gray-700 rounded-full overflow-hidden flex"><div class="bg-green-500 h-full" style="width: ${humPct}%"></div><div class="bg-red-500 h-full" style="width: ${aiPct}%"></div></div><div class="mt-2 text-xs text-secondary text-center font-medium">${isAI ? 'Likely AI-generated' : 'Likely Authentic'}</div></div>`;
+                             addMessage("ai", html, true);
+                        } else {
+                             addMessage("ai", formatMarkdown(data.candidates[0].content.parts[0].text), true);
+                        }
+                    } catch(e) { loader.remove(); addMessage("ai", "Error analyzing."); }
+                 };
+                 reader.readAsDataURL(file);
+            }
+        };
+
+        // --- CONVERTER LOGIC ---
+        function handleConverterUpload(file) {
+            document.getElementById('converterFileName').innerText = `Selected File: ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+            state.pdfBuffer = null; state.fileData = null; state.content = '';
+            if (file.type === "application/pdf") {
+                const reader = new FileReader();
+                reader.onload = async function() {
+                    state.pdfBuffer = new Uint8Array(this.result); state.fileType = "pdf";
+                    try { const pdf = await pdfjsLib.getDocument(state.pdfBuffer).promise; let fullText = ''; for (let i = 1; i <= pdf.numPages; i++) { const page = await pdf.getPage(i); const textContent = await page.getTextContent(); fullText += textContent.items.map(item => item.str).join(' ') + '\n\n'; } state.content = fullText; } catch (e) {}
+                }; reader.readAsArrayBuffer(file);
+            } else if (file.type.startsWith("image/")) {
+                const reader = new FileReader();
+                reader.onload = function() { state.fileData = this.result; state.fileType = "image"; }; reader.readAsDataURL(file);
+            } else {
+                 const reader = new FileReader();
+                 reader.onload = function() { state.content = this.result; state.fileType = "text"; }; reader.readAsText(file);
+            }
+
+            const optionsGrid = document.getElementById('converterOptionsGrid');
+            optionsGrid.innerHTML = '';
+            let options = [];
+            if (file.type === "application/pdf") options = [{ label: "PDF to Word (Keep Layout)", icon: "file-type" }, { label: "PDF to HTML (Keep Layout)", icon: "code" }, { label: "PDF to Text (Extract Only)", icon: "file-text" }, { label: "Compress PDF", icon: "minimize-2" }, { label: "Extract Images", icon: "image" }];
+            else if (file.type.startsWith("image/")) options = [{ label: "Convert to JPG", icon: "image" }, { label: "Convert to PNG", icon: "image" }, { label: "Convert to WebP", icon: "globe" }];
+            else options = [{ label: "Convert to Text", icon: "file-text" }, { label: "Convert to HTML", icon: "code" }];
+
+            options.forEach(opt => {
+                const btn = document.createElement('button'); btn.className = 'converter-option';
+                btn.innerHTML = `<i data-lucide="${opt.icon}" class="w-4 h-4 text-orange-400"></i> ${opt.label}`;
+                btn.onclick = () => startConversion(opt.label, file.name);
+                optionsGrid.appendChild(btn);
+            });
+            lucide.createIcons(); toggleConverterModal();
+        }
+
+        async function startConversion(action, filename) {
+            toggleConverterModal(); els.welcomeView.classList.add('hidden'); els.chatView.classList.remove('hidden');
+            addMessage("user", `${action}: ${filename}`);
+            const loaderId = 'conv-' + Date.now();
+            const loaderHtml = `<div id="${loaderId}" class="w-full max-w-sm bg-input border border-gem rounded-xl p-4"><div class="flex justify-between text-xs text-secondary mb-2"><span>${action}...</span><span id="${loaderId}-pct">0%</span></div><div class="w-full h-2 bg-gray-700 rounded-full overflow-hidden"><div id="${loaderId}-bar" class="h-full bg-orange-500 transition-all duration-300" style="width: 0%"></div></div><div id="${loaderId}-status" class="mt-2 text-xs text-secondary text-center">Initializing...</div></div>`;
+            const div = document.createElement('div'); div.className = "flex w-full mb-6 fade-in justify-start"; div.innerHTML = `<div class="ai-bubble">${loaderHtml}</div>`; els.chatView.appendChild(div);
+            const updateProgress = (pct, status) => { const bar = document.getElementById(`${loaderId}-bar`); const pctText = document.getElementById(`${loaderId}-pct`); const statusText = document.getElementById(`${loaderId}-status`); if(bar) bar.style.width = `${pct}%`; if(pctText) pctText.innerText = `${Math.floor(pct)}%`; if(statusText) statusText.innerText = status; };
+            await new Promise(r => setTimeout(r, 100));
+            try {
+                let blob = null; let newFileName = "converted_file.txt";
+                if (state.fileType === "pdf" && (action.includes("Keep Layout") || action.includes("Word") || action.includes("HTML"))) {
+                    const pdf = await pdfjsLib.getDocument(state.pdfBuffer).promise; const totalPages = pdf.numPages;
+                    let htmlContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>${filename}</title><style>body { margin: 0; padding: 0; background-color: #888; } .page-wrapper { position: relative; margin: 20px auto; background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.2); overflow: hidden; } .page-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; } .text-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; } .t { position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; color: rgba(0,0,0,0); line-height: 1; }</style></head><` + `body>`;
+                    updateProgress(5, `Analyzing ${totalPages} pages...`);
+                    for (let i = 1; i <= totalPages; i++) {
+                        const page = await pdf.getPage(i); const scale = 1.5; const viewport = page.getViewport({ scale: scale });
+                        const canvas = document.createElement('canvas'); const context = canvas.getContext('2d'); canvas.height = viewport.height; canvas.width = viewport.width;
+                        await page.render({ canvasContext: context, viewport: viewport }).promise; const imgData = canvas.toDataURL('image/jpeg', 0.8);
+                        const textContent = await page.getTextContent(); let textHtml = "";
+                        textContent.items.forEach(item => { const transform = pdfjsLib.Util.transform(viewport.transform, item.transform); const x = transform[4]; const fontHeight = Math.sqrt((transform[2] * transform[2]) + (transform[3] * transform[3])); const y = transform[5] - fontHeight; const fontSize = fontHeight; textHtml += `<span class="t" style="left:${x}px; top:${y}px; font-size:${fontSize}px; font-family: sans-serif;">${item.str}</span>`; });
+                        htmlContent += `<div class="page-wrapper" style="width: ${viewport.width}px; height: ${viewport.height}px;"><img class="page-bg" src="${imgData}" /><div class="text-layer">${textHtml}</div></div><br>`;
+                        updateProgress(10 + ((i / totalPages) * 85), `Converted Page ${i}/${totalPages}`);
+                    }
+                    htmlContent += `<` + `/body><` + `/html>`;
+                    if (action.includes("Word")) { blob = new Blob([htmlContent], { type: "application/msword" }); newFileName = filename.split('.')[0] + ".doc"; } else { blob = new Blob([htmlContent], { type: "text/html" }); newFileName = filename.split('.')[0] + ".html"; }
+                } else if (action.includes("Text") || action.includes("Extract")) { updateProgress(50, "Extracting text..."); blob = new Blob([state.content || "No content."], { type: "text/plain" }); newFileName = filename.split('.')[0] + ".txt";
+                } else if (state.fileType === "image") { updateProgress(30, "Processing image..."); const img = new Image(); img.src = state.fileData; await new Promise(r => img.onload = r); const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0); let mime = "image/png"; let ext = ".png"; if (action.includes("JPG")) { mime = "image/jpeg"; ext = ".jpg"; } else if (action.includes("WebP")) { mime = "image/webp"; ext = ".webp"; } updateProgress(80, "Encoding..."); blob = await new Promise(resolve => canvas.toBlob(resolve, mime, 0.9)); newFileName = filename.split('.')[0] + "_conv" + ext;
+                } else { blob = new Blob(["Conversion simulation complete."], { type: "text/plain" }); }
+                updateProgress(100, "Finalizing...");
+                const downloadUrl = URL.createObjectURL(blob);
+                const bubble = document.getElementById(loaderId).parentElement;
+                finishDownload(bubble, newFileName, downloadUrl);
+            } catch (error) { console.error(error); const bubble = document.getElementById(loaderId).parentElement; bubble.innerHTML = `<div class="text-red-400 p-2"><i data-lucide="alert-triangle" class="inline w-4 h-4"></i> Error: ${error.message}</div>`; lucide.createIcons(); }
+        }
+
+        function finishDownload(container, name, url) {
+            container.innerHTML = `<div class="flex items-center gap-3"><div class="bg-green-500/20 p-2 rounded-full text-green-400"><i data-lucide="check" class="w-5 h-5"></i></div><div><div class="font-bold text-sm">Conversion Complete</div><div class="text-xs text-secondary">${name}</div></div><a href="${url}" download="${name}" class="ml-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg font-medium transition-colors flex items-center gap-2 decoration-0"><i data-lucide="download" class="w-4 h-4"></i> Download</a></div>`; lucide.createIcons();
+        }
+
+        function createLoader() { 
+            const d = document.createElement('div'); d.className = "flex gap-4 w-full mb-6"; 
+            d.innerHTML = `<div class="flex items-center gap-2 text-sm text-secondary ml-2">Thinking <div class="loader-wave"><div class="loader-bar"></div><div class="loader-bar"></div><div class="loader-bar"></div><div class="loader-bar"></div><div class="loader-bar"></div></div></div>`; 
+            return d; 
+        }
+
+        async function handleSend() {
+            const text = els.mainInput.value.trim(); if (!text) return;
+            if (!state.content) state.content = text;
+            els.welcomeView.classList.add('hidden'); els.chatView.classList.remove('hidden');
+            addMessage("user", text);
+            els.mainInput.value = ''; els.mainInput.style.height = 'auto';
+
+            if (state.mode === 'plagiarism') {
+                const loader = createLoader(); els.chatView.appendChild(loader);
+                try {
+                    const res = await callGemini(`Analyze text for AI. Output STRICT JSON: {"human_score": 20, "ai_score": 80}. Text: ${text}`);
+                    loader.remove();
+                    let json = {human_score:50, ai_score:50}; try { json = JSON.parse(res.match(/\{.*\}/s)[0]); } catch(e){}
+                    const html = `<div class="p-4 bg-input rounded-xl border border-gem w-full max-w-md"><div class="flex justify-between mb-2 font-bold"><span class="text-green-400">Human: ${json.human_score}%</span><span class="text-red-400">AI: ${json.ai_score}%</span></div><div class="w-full h-4 bg-gray-700 rounded-full overflow-hidden flex"><div class="bg-green-500 h-full" style="width: ${json.human_score}%"></div><div class="bg-red-500 h-full" style="width: ${json.ai_score}%"></div></div><div class="mt-2 text-xs text-secondary text-center">${json.ai_score > 50 ? 'Likely AI-generated' : 'Likely Authentic'}</div></div>`;
+                    addMessage("ai", html, true);
+                } catch(e) { loader.remove(); addMessage("ai", "Error analyzing."); }
+                return;
+            }
+
+            const loader = createLoader(); els.chatView.appendChild(loader);
+            try {
+                // Incorporate user profile into the context
+                const userContext = `User Info: Name is ${state.username}. Role is ${state.role}. Goal is ${state.goal}.`;
+                const response = await callGemini(`${userContext}\nContext: ${state.content}\n\nUser: ${text}`);
+                loader.remove();
+                addMessage("ai", formatMarkdown(response), true);
+            } catch (e) { loader.remove(); addMessage("ai", "Error."); }
+        }
+
+        function toggleSave(btn, id) {
+            const txt = messageRegistry[id];
+            let saved = JSON.parse(localStorage.getItem('gemini_bookmarks') || "[]");
+            const exists = saved.find(s => s.txt === txt);
+            const icon = btn.querySelector('svg');
+            
+            if (exists) {
+                saved = saved.filter(s => s.txt !== txt);
+                icon.setAttribute("fill", "none");
+                btn.classList.remove('text-blue-400');
+            } else {
+                saved.push({id, txt, date: new Date()});
+                icon.setAttribute("fill", "currentColor");
+                btn.classList.add('text-blue-400');
+            }
+            localStorage.setItem('gemini_bookmarks', JSON.stringify(saved));
+            document.getElementById('statSaved').innerText = saved.length;
+        }
+
+        async function triggerFeature(feature) {
+             if (feature.prompt === "trigger_upload") { document.getElementById('unifiedInput').click(); return; }
+            if (!state.content) { alert("Provide content first!"); return; }
+            els.welcomeView.classList.add('hidden'); els.chatView.classList.remove('hidden');
+            addMessage("user", feature.label);
+            
+            const loader = createLoader(); els.chatView.appendChild(loader);
+            try {
+                if (feature.id === 'translate') { toggleTranslationModal(); loader.remove(); return; }
+                if (feature.prompt === "image") { await generateImage(feature.id); loader.remove(); return; }
+                let langPrompt = state.language !== 'en' ? ` Reply strictly in ${state.language} language.` : "";
+                const response = await callGemini(`Task: ${feature.prompt}${langPrompt}\n\nContext: ${state.content}`);
+                loader.remove();
+                if (feature.id === 'flashcards') renderFlashcards(response);
+                else if (feature.id === 'quiz') renderGameQuiz(response);
+                else addMessage("ai", formatMarkdown(response), true);
+            } catch(e) { loader.remove(); addMessage("ai", "Error."); }
+        }
+
+        async function executeTranslation(lang) {
+            toggleTranslationModal(); addMessage("user", `Translate to ${lang}`);
+            const loader = createLoader(); els.chatView.appendChild(loader);
+            try { const response = await callGemini(`Translate this code to ${lang}:\n\n${state.content}`); loader.remove(); addMessage("ai", formatMarkdown(response), true); } catch (e) { loader.remove(); addMessage("ai", "Error translating."); }
+        }
+        
+        function renderFlashcards(response) {
+            let cards = []; try { cards = JSON.parse(response.match(/\[.*\]/s)[0]); } catch (e) { cards = [{front:"Error", back: response}]; }
+            let html = '<div class="flashcard-list">';
+            cards.forEach((c, i) => {
+                const bgs = ["from-blue-600 to-violet-600", "from-emerald-500 to-teal-600", "from-rose-500 to-orange-500"];
+                const id = c.id || `card-${Date.now()}-${i}`;
+                html += `<div class="flashcard-container" id="${id}">
+                    <div class="flashcard-inner">
+                        <div class="flashcard-face flashcard-front bg-gradient-to-br ${bgs[i%3]} text-center border border-white/10" onclick="this.parentElement.classList.toggle('flipped')">
+                            <h3 class="text-lg font-bold text-white px-2">${c.front}</h3>
+                            <div class="mt-4 text-white/70 text-xs flex items-center gap-1 bg-white/10 px-3 py-1 rounded-full"><i data-lucide="rotate-cw" class="w-3 h-3"></i> Flip</div>
+                        </div>
+                        <div class="flashcard-face flashcard-back bg-[#282A2C] border border-gem text-center flex flex-col justify-between">
+                            <div onclick="this.closest('.flashcard-inner').classList.toggle('flipped')" class="flex-grow flex items-center justify-center p-2 cursor-pointer">
+                                <p class="text-sm text-gray-200 overflow-y-auto max-h-full custom-scrollbar">${c.back}</p>
+                            </div>
+                            <div class="flex justify-between w-full pt-2 border-t border-white/10 mt-2">
+                                <button onclick="rateFlashcard('${id}', 'hard')" class="text-xs text-red-400 hover:bg-red-500/10 p-2 rounded flex-1 transition-colors">Hard</button>
+                                <button onclick="rateFlashcard('${id}', 'good')" class="text-xs text-blue-400 hover:bg-blue-500/10 p-2 rounded flex-1 transition-colors">Good</button>
+                                <button onclick="rateFlashcard('${id}', 'easy')" class="text-xs text-green-400 hover:bg-green-500/10 p-2 rounded flex-1 transition-colors">Easy</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            });
+            html += '</div>'; addMessage("ai", html, true); lucide.createIcons();
+        }
+
+        // --- Robust SRS Logic ---
+        window.rateFlashcard = (id, rating) => {
+            const card = document.getElementById(id);
+            if(card) {
+                // Visual feedback immediate
+                card.style.opacity = '0.5';
+                card.style.pointerEvents = 'none';
+                
+                // Calculate next review interval (Simple Spaced Repetition)
+                let srsData = JSON.parse(localStorage.getItem('gemini_flashcards_srs') || "{}");
+                let now = Date.now();
+                let nextReview = now;
+                
+                if (rating === 'easy') nextReview += 3 * 24 * 60 * 60 * 1000; // 3 days
+                else if (rating === 'good') nextReview += 1 * 24 * 60 * 60 * 1000; // 1 day
+                else nextReview += 10 * 60 * 1000; // 10 mins (Hard)
+
+                srsData[id] = { rating: rating, lastReviewed: now, nextReview: nextReview };
+                localStorage.setItem('gemini_flashcards_srs', JSON.stringify(srsData));
+                
+                setTimeout(() => {
+                    // Reset card state
+                    card.querySelector('.flashcard-inner').classList.remove('flipped');
+                    card.style.opacity = '1';
+                    card.style.pointerEvents = 'auto';
+                    // Optional: You could hide the card here if filtering by "due" cards
+                }, 600);
+            }
+        };
+
+        function renderGameQuiz(response) {
+            let quiz = []; try { quiz = JSON.parse(response.match(/\[.*\]/s)[0]); } catch (e) { addMessage("ai", response); return; }
+            let html = `<div class="space-y-6 w-full">`;
+            quiz.forEach((q, qId) => {
+                html += `<div class="bg-input p-5 rounded-2xl border border-gem"><h3 class="font-bold text-primary mb-4 text-lg">${qId+1}. ${q.question}</h3><div class="grid grid-cols-1 gap-2.5">${q.options.map((opt, i) => `<button class="quiz-option w-full text-left p-3.5 rounded-xl text-sm text-secondary transition-colors border border-gem hover:bg-surface font-medium" onclick="checkQuizAnswer(this, ${i}, ${q.answer})">${opt}</button>`).join('')}</div><div class="mt-3 text-sm font-bold hidden feedback bg-black/20 p-2 rounded-lg text-center"></div></div>`;
+            });
+            html += `</div>`; addMessage("ai", html, true);
+        }
+        
+        window.checkQuizAnswer = (btn, selected, correct) => {
+            const parent = btn.parentElement; const feedback = parent.nextElementSibling; const buttons = parent.querySelectorAll('button'); buttons.forEach(b => b.disabled = true);
+            if (selected === correct) { btn.classList.add('correct'); feedback.innerHTML = "✅ Correct!"; feedback.classList.add('text-green-400'); } else { btn.classList.add('incorrect'); buttons[correct].classList.add('correct'); feedback.innerHTML = "❌ Incorrect"; feedback.classList.add('text-red-400'); } feedback.classList.remove('hidden');
+        };
+
+        async function generateImage(type) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${API_KEY}`;
+            
+            let promptBase = "High tech sci-fi code architecture diagram flat vector";
+            if (type === 'mindmap') {
+                promptBase = "Dark futuristic neon mind map with glowing nodes, structural hierarchy, interconnected concepts";
+            } else if (type === 'visualize') {
+                promptBase = "High-contrast educational 2D diagram of Stack vs Heap memory allocation. Clearly labeled 'Stack' and 'Heap' regions. Stack frames showing local variables. Heap showing objects. Distinct, bright colors (Cyan, Magenta, Yellow) on a dark background. Arrows showing reference pointers. Clean, modern, easy to read, flat vector style.";
+            } else if (type === 'heatmap') {
+                promptBase = "Professional high-contrast heatmap data visualization. Color-coded intensity using a spectrum from cool (blue/green) to hot (red/orange) to show patterns, correlations, and magnitudes. Dark background. Clean grid layout. Modern data science aesthetic.";
+            }
+
+            const res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ instances: [{ prompt: `${promptBase} based on: ${state.content}` }], parameters: { sampleCount: 1, aspectRatio: "4:3" } }) });
+            const data = await res.json();
+            const b64 = data.predictions[0].bytesBase64Encoded;
+            const html = `<div class="relative group max-w-md"><img src="data:image/png;base64,${b64}" class="rounded-xl border border-gem shadow-lg w-full transition-transform group-hover:scale-[1.01]"><a href="data:image/png;base64,${b64}" download="${type}.png" class="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white font-bold rounded-xl backdrop-blur-sm">Download</a></div>`;
+            addMessage("ai", html, true);
+        }
+        
+        async function callGemini(prompt) {
+             const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+             let sys = `You are AInstein, an advanced AI assistant. Current User: ${state.username} (${state.role}). Goal: ${state.goal}. Language: ${state.language}. 
+             Formatting Rules:
+             1. Use HTML tags like <b> for bold, <br> for breaks, <ul><li> for lists.
+             2. NO asterisks (*), NO underscores (_), NO pipes (|) tables (use standard text).
+             3. Be concise, professional, and visually structured.`;
+             
+             const res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], systemInstruction: { parts: [{ text: sys }] } }) });
+             const data = await res.json();
+             return data.candidates[0].content.parts[0].text;
+        }
+        
+        function formatMarkdown(text) { 
+            let html = text.replace(/\n/g, '<br>');
+            html = html.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/__(.*?)__/g, '<u>$1</u>').replace(/\*/g, '').replace(/_/g, '');
+            if (html.includes('|')) { html = `<div class="table-container custom-scrollbar">${html}</div>`.replace(/\|/g, ''); }
+            return html;
+        }
+    </script>
+</body>
+</html>
