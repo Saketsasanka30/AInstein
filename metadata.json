@@ -1,0 +1,8 @@
+{
+  "name": "AInstein Unified AI",
+  "description": "Your unified, adaptive AI workspace with Study, Code, Plagiarism, and File Converter modes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

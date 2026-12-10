@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>AInstein Unified AI</title>
+    <meta name="description" content="Your unified, adaptive AI workspace with Study, Code, Plagiarism, and File Converter modes.">
+    <meta property="og:title" content="AInstein Unified AI">
+    <meta property="og:description" content="Your unified, adaptive AI workspace with Study, Code, Plagiarism, and File Converter modes.">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
@@ -615,7 +618,20 @@
     <script>
         lucide.createIcons();
         const messageRegistry = {};
-        const API_KEY = "AIzaSyC8zBNYomzbkRTvCOcRq_sZOb1GLOVns5M"; // Global API Key
+
+        function showToast(message) {
+            const existing = document.getElementById('ainsteinToast');
+            if (existing) existing.remove();
+            const toast = document.createElement('div');
+            toast.id = 'ainsteinToast';
+            toast.className = 'fixed bottom-6 right-6 z-[200] px-4 py-3 rounded-xl bg-zinc-900/95 text-white border border-white/10 shadow-2xl text-sm font-medium backdrop-blur-md transition-opacity duration-300';
+            toast.innerText = message;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
         
         // --- State Management with Persistence ---
         let storedProfile = JSON.parse(localStorage.getItem('gemini_user_profile')) || null;
@@ -694,7 +710,7 @@
         function handleAuthNext() {
             const name = document.getElementById('authName').value.trim();
             const email = document.getElementById('authEmail').value.trim();
-            if (!name) { alert("Please enter your name."); return; }
+            if (!name) { showToast("Please enter your name."); return; }
             state.username = name;
             state.email = email;
             state.avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`;
@@ -805,7 +821,7 @@
             saveProfileData();
             loadAppUI(); // Refresh UI
             toggleProfile(); // Close modal
-            alert("Profile updated!");
+            showToast("Profile updated!");
         }
 
         function cycleAvatar() {
@@ -836,10 +852,15 @@
             localStorage.setItem('gemini_settings', JSON.stringify(storedSettings));
         }
 
+        let pendingLogoutConfirm = false;
         function logout() {
-            if(confirm("Are you sure you want to sign out? Local data will be cleared.")) {
-                clearData();
+            if (!pendingLogoutConfirm) {
+                pendingLogoutConfirm = true;
+                showToast("Click sign out again to confirm clearing local data.");
+                setTimeout(() => { pendingLogoutConfirm = false; }, 4000);
+                return;
             }
+            clearData();
         }
         
         function clearData() {
@@ -894,7 +915,7 @@
         function toggleSidebarTimer() {
             const icon = document.getElementById('sidebarTimerBtnIcon');
             if(sbRunning) { clearInterval(sbTimerInt); sbRunning=false; icon.setAttribute('data-lucide', 'play'); }
-            else { sbRunning=true; icon.setAttribute('data-lucide', 'pause'); sbTimerInt = setInterval(()=>{ sbTime--; const m=Math.floor(sbTime/60).toString().padStart(2,'0'); const s=(sbTime%60).toString().padStart(2,'0'); document.getElementById('sidebarTimerDisplay').innerText=`${m}:${s}`; if(sbTime<=0){clearInterval(sbTimerInt);alert('Timer Done!');} },1000); }
+            else { sbRunning=true; icon.setAttribute('data-lucide', 'pause'); sbTimerInt = setInterval(()=>{ sbTime--; const m=Math.floor(sbTime/60).toString().padStart(2,'0'); const s=(sbTime%60).toString().padStart(2,'0'); document.getElementById('sidebarTimerDisplay').innerText=`${m}:${s}`; if(sbTime<=0){clearInterval(sbTimerInt);showToast('Timer Done!');} },1000); }
             lucide.createIcons();
         }
         function resetSidebarTimer() { clearInterval(sbTimerInt); const v = document.getElementById('sidebarTimerInput').value; sbTime=v*60; sbRunning=false; document.getElementById('sidebarTimerDisplay').innerText=`${v}:00`; document.getElementById('sidebarTimerBtnIcon').setAttribute('data-lucide', 'play'); lucide.createIcons(); }
@@ -1070,23 +1091,26 @@
 
                     const loader = createLoader(); els.chatView.appendChild(loader);
                     try {
-                        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
-                        const payload = { contents: [{ role: "user", parts: [{ text: promptText }, { inlineData: { mimeType: file.type, data: base64Data } }] }] };
-                        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                        const res = await fetch('/api/gemini/analyze-image', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ prompt: promptText, mimeType: file.type, data: base64Data })
+                        });
                         const data = await res.json();
                         loader.remove();
+                        if (!res.ok) throw new Error(data.error || "Error analyzing.");
                         
                         if(state.mode === 'plagiarism') {
-                             const txt = data.candidates[0].content.parts[0].text;
+                             const txt = data.text || '';
                              let isAI = txt.toLowerCase().includes('likely ai') || txt.toLowerCase().includes('ai-generated');
                              let aiPct = isAI ? 88 : 12;
                              let humPct = 100 - aiPct;
                              const html = `<div class="p-5 bg-input rounded-2xl border border-gem w-full max-md shadow-lg"><div class="flex justify-between mb-2 font-bold"><span class="text-green-400">Human: ${humPct}%</span><span class="text-red-400">AI: ${aiPct}%</span></div><div class="w-full h-4 bg-gray-700 rounded-full overflow-hidden flex"><div class="bg-green-500 h-full" style="width: ${humPct}%"></div><div class="bg-red-500 h-full" style="width: ${aiPct}%"></div></div><div class="mt-2 text-xs text-secondary text-center font-medium">${isAI ? 'Likely AI-generated' : 'Likely Authentic'}</div></div>`;
                              addMessage("ai", html, true);
                         } else {
-                             addMessage("ai", formatMarkdown(data.candidates[0].content.parts[0].text), true);
+                             addMessage("ai", formatMarkdown(data.text || ''), true);
                         }
-                    } catch(e) { loader.remove(); addMessage("ai", "Error analyzing."); }
+                    } catch(e) { loader.remove(); addMessage("ai", e.message || "Error analyzing."); }
                  };
                  reader.readAsDataURL(file);
             }
@@ -1186,7 +1210,7 @@
                     let json = {human_score:50, ai_score:50}; try { json = JSON.parse(res.match(/\{.*\}/s)[0]); } catch(e){}
                     const html = `<div class="p-4 bg-input rounded-xl border border-gem w-full max-w-md"><div class="flex justify-between mb-2 font-bold"><span class="text-green-400">Human: ${json.human_score}%</span><span class="text-red-400">AI: ${json.ai_score}%</span></div><div class="w-full h-4 bg-gray-700 rounded-full overflow-hidden flex"><div class="bg-green-500 h-full" style="width: ${json.human_score}%"></div><div class="bg-red-500 h-full" style="width: ${json.ai_score}%"></div></div><div class="mt-2 text-xs text-secondary text-center">${json.ai_score > 50 ? 'Likely AI-generated' : 'Likely Authentic'}</div></div>`;
                     addMessage("ai", html, true);
-                } catch(e) { loader.remove(); addMessage("ai", "Error analyzing."); }
+                } catch(e) { loader.remove(); addMessage("ai", e.message || "Error analyzing."); }
                 return;
             }
 
@@ -1197,7 +1221,7 @@
                 const response = await callGemini(`${userContext}\nContext: ${state.content}\n\nUser: ${text}`);
                 loader.remove();
                 addMessage("ai", formatMarkdown(response), true);
-            } catch (e) { loader.remove(); addMessage("ai", "Error."); }
+            } catch (e) { loader.remove(); addMessage("ai", e.message || "Error."); }
         }
 
         function toggleSave(btn, id) {
@@ -1221,7 +1245,7 @@
 
         async function triggerFeature(feature) {
              if (feature.prompt === "trigger_upload") { document.getElementById('unifiedInput').click(); return; }
-            if (!state.content) { alert("Provide content first!"); return; }
+            if (!state.content) { showToast("Provide content first!"); return; }
             els.welcomeView.classList.add('hidden'); els.chatView.classList.remove('hidden');
             addMessage("user", feature.label);
             
@@ -1235,13 +1259,13 @@
                 if (feature.id === 'flashcards') renderFlashcards(response);
                 else if (feature.id === 'quiz') renderGameQuiz(response);
                 else addMessage("ai", formatMarkdown(response), true);
-            } catch(e) { loader.remove(); addMessage("ai", "Error."); }
+            } catch(e) { loader.remove(); addMessage("ai", e.message || "Error."); }
         }
 
         async function executeTranslation(lang) {
             toggleTranslationModal(); addMessage("user", `Translate to ${lang}`);
             const loader = createLoader(); els.chatView.appendChild(loader);
-            try { const response = await callGemini(`Translate this code to ${lang}:\n\n${state.content}`); loader.remove(); addMessage("ai", formatMarkdown(response), true); } catch (e) { loader.remove(); addMessage("ai", "Error translating."); }
+            try { const response = await callGemini(`Translate this code to ${lang}:\n\n${state.content}`); loader.remove(); addMessage("ai", formatMarkdown(response), true); } catch (e) { loader.remove(); addMessage("ai", e.message || "Error translating."); }
         }
         
         function renderFlashcards(response) {
@@ -1317,35 +1341,34 @@
         };
 
         async function generateImage(type) {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${API_KEY}`;
-            
-            let promptBase = "High tech sci-fi code architecture diagram flat vector";
-            if (type === 'mindmap') {
-                promptBase = "Dark futuristic neon mind map with glowing nodes, structural hierarchy, interconnected concepts";
-            } else if (type === 'visualize') {
-                promptBase = "High-contrast educational 2D diagram of Stack vs Heap memory allocation. Clearly labeled 'Stack' and 'Heap' regions. Stack frames showing local variables. Heap showing objects. Distinct, bright colors (Cyan, Magenta, Yellow) on a dark background. Arrows showing reference pointers. Clean, modern, easy to read, flat vector style.";
-            } else if (type === 'heatmap') {
-                promptBase = "Professional high-contrast heatmap data visualization. Color-coded intensity using a spectrum from cool (blue/green) to hot (red/orange) to show patterns, correlations, and magnitudes. Dark background. Clean grid layout. Modern data science aesthetic.";
-            }
-
-            const res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ instances: [{ prompt: `${promptBase} based on: ${state.content}` }], parameters: { sampleCount: 1, aspectRatio: "4:3" } }) });
+            const res = await fetch('/api/gemini/image', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type, content: state.content })
+            });
             const data = await res.json();
-            const b64 = data.predictions[0].bytesBase64Encoded;
-            const html = `<div class="relative group max-w-md"><img src="data:image/png;base64,${b64}" class="rounded-xl border border-gem shadow-lg w-full transition-transform group-hover:scale-[1.01]"><a href="data:image/png;base64,${b64}" download="${type}.png" class="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white font-bold rounded-xl backdrop-blur-sm">Download</a></div>`;
+            if (!res.ok) throw new Error(data.error || "Image generation failed.");
+            const b64 = data.base64;
+            const mime = data.mimeType || 'image/png';
+            const html = `<div class="relative group max-w-md"><img src="data:${mime};base64,${b64}" class="rounded-xl border border-gem shadow-lg w-full transition-transform group-hover:scale-[1.01]"><a href="data:${mime};base64,${b64}" download="${type}.png" class="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white font-bold rounded-xl backdrop-blur-sm">Download</a></div>`;
             addMessage("ai", html, true);
         }
         
         async function callGemini(prompt) {
-             const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
              let sys = `You are AInstein, an advanced AI assistant. Current User: ${state.username} (${state.role}). Goal: ${state.goal}. Language: ${state.language}. 
              Formatting Rules:
              1. Use HTML tags like <b> for bold, <br> for breaks, <ul><li> for lists.
              2. NO asterisks (*), NO underscores (_), NO pipes (|) tables (use standard text).
              3. Be concise, professional, and visually structured.`;
              
-             const res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], systemInstruction: { parts: [{ text: sys }] } }) });
+             const res = await fetch('/api/gemini/generate', {
+                 method: 'POST',
+                 headers: { 'Content-Type': 'application/json' },
+                 body: JSON.stringify({ prompt, systemInstruction: sys })
+             });
              const data = await res.json();
-             return data.candidates[0].content.parts[0].text;
+             if (!res.ok) throw new Error(data.error || "AI request failed.");
+             return data.text;
         }
         
         function formatMarkdown(text) { 
