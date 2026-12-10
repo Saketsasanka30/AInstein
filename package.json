@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
+    "dev": "node server.ts",
     "build": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "start": "node server.ts"
